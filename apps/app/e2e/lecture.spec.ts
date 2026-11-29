@@ -982,20 +982,25 @@ test("the font picked for a text box shows on screen, survives a reload, and is 
   await importLecture(page, "Faces.pdf", ["Faces"]);
   await openLecture(page, "Faces");
 
-  await typeBoxOnPageOne(page, { x: 0.2, y: 0.3 }, "Typed in mono");
+  await typeBoxOnPageOne(page, { x: 0.2, y: 0.3 }, "Typed in mono, a longer line");
   const field = page.getByRole("textbox", { name: "Text box" });
   await expect(page.getByRole("button", { name: "Sans font" })).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => computedStyle(field, "font-family")).toMatch(/^Helvetica/);
 
+  const box = page.locator('[data-page-number="1"] [data-kind="text"]');
+  const sansHeight = (await box.boundingBox())?.height ?? 0;
   await page.getByRole("button", { name: "Mono font" }).click();
   await expect.poll(() => computedStyle(field, "font-family")).toMatch(/^"Courier New"/);
+  // Mono is wider, so the text wraps onto another line and the box grows to show all of it.
+  await expect.poll(async () => (await box.boundingBox())?.height ?? 0).toBeGreaterThan(sansHeight + 5);
+  await expect.poll(() => field.evaluate((element) => element.scrollHeight <= element.clientHeight + 1)).toBe(true);
   await expect(page.getByRole("button", { name: "Mono font" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Sans font" })).toHaveAttribute("aria-pressed", "false");
 
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await page.reload();
-  await expect(page.getByRole("textbox", { name: "Text box" })).toHaveValue("Typed in mono");
+  await expect(page.getByRole("textbox", { name: "Text box" })).toHaveValue("Typed in mono, a longer line");
   await expect.poll(() => computedStyle(page.getByRole("textbox", { name: "Text box" }), "font-family")).toMatch(/^"Courier New"/);
 
   const [download] = await Promise.all([

@@ -291,7 +291,11 @@ export function LectureView({
             variant="secondary"
             aria-pressed={focusMode}
             title={focusMode ? "Show the tools again (Esc)" : "Hide the tools and read the pages"}
-            onClick={() => setFocusMode((on) => !on)}
+            onClick={() => {
+              // The tool bar is hidden in focus mode, so a pen left on would draw with nothing showing it.
+              if (!focusMode) chooseTool("select");
+              setFocusMode(!focusMode);
+            }}
           >
             <Focus />
             Focus

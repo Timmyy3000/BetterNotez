@@ -17,7 +17,7 @@ export interface PreparedImage {
  * A JPEG a phone saved sideways with an EXIF turn is redrawn upright, because a PDF ignores the EXIF turn.
  */
 export async function prepareImage(file: Blob): Promise<PreparedImage> {
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   try {
     const { width, height } = bitmap;
     const fits = Math.max(width, height) <= MAX_SIDE_PX;

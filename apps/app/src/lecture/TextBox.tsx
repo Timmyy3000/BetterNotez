@@ -1,5 +1,5 @@
 import { textBoxStyle, type TextBox as TextBoxModel } from "@betternotez/core";
-import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { cn } from "../lib/cn";
 import { useEditor, type TextStylePatch } from "./editor";
 import { TEXT_FONTS } from "./fonts";
@@ -63,6 +63,19 @@ export function TextBoxView({
     },
     [store, box.id],
   );
+
+  // A box grows to fit its text when a restyle or another font makes the text wrap onto more lines.
+  // The grown height is shown at once and saved with the box's next change.
+  useLayoutEffect(() => {
+    const element = field.current;
+    if (element === null || moving !== undefined) return;
+    const current = currentBox();
+    if (current === undefined) return;
+    const needed = Math.min((element.scrollHeight + 2) / height, 1 - current.y);
+    if (needed > current.height + 1.5 / height) {
+      store.getState().preview([{ type: "put", next: { ...current, height: needed } }]);
+    }
+  }, [store, box.text, style.font, style.fontSize, style.bold, style.italic, scale, height, moving]);
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;

@@ -135,7 +135,7 @@ export function registerAnnotationTools(tools: ToolRegistry, library: Library): 
 
   tools.tool(
     "update_annotation",
-    "Change a text box or ink stroke on a piece of material. Highlights and pictures cannot be changed here. Send only the fields that apply to that annotation's kind. A text box can change its size, bold, italic, underline, and color. The author cannot change.",
+    "Change a text box or ink stroke on a piece of material. Highlights and pictures cannot be changed here. Send only the fields that apply to that annotation's kind. A text box can change its size, bold, italic, underline, font, and color. The author cannot change.",
     {
       lectureId: lectureRef,
       annotationId: annotationRef,
