@@ -997,10 +997,13 @@ test("the font picked for a text box shows on screen, survives a reload, and is 
   await expect(page.getByRole("button", { name: "Mono font" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Sans font" })).toHaveAttribute("aria-pressed", "false");
 
+  const monoHeight = (await box.boundingBox())?.height ?? 0;
+
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await page.reload();
   await expect(page.getByRole("textbox", { name: "Text box" })).toHaveValue("Typed in mono, a longer line");
+  await expect.poll(async () => Math.round((await box.boundingBox())?.height ?? 0)).toBe(Math.round(monoHeight));
   await expect.poll(() => computedStyle(page.getByRole("textbox", { name: "Text box" }), "font-family")).toMatch(/^"Courier New"/);
 
   const [download] = await Promise.all([
