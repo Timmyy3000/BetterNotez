@@ -163,6 +163,7 @@ export function PageOverlay({
         text: "",
         fontSize: NEW_TEXT_BOX.fontSize,
         italic: false,
+        font: "sans",
         color,
       };
       store.getState().preview([{ type: "put", next: box }]);

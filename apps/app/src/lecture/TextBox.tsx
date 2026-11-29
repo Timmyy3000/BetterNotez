@@ -1,7 +1,8 @@
 import { textBoxStyle, type TextBox as TextBoxModel } from "@betternotez/core";
-import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { cn } from "../lib/cn";
 import { useEditor, type TextStylePatch } from "./editor";
+import { TEXT_FONTS } from "./fonts";
 import { FormatBar } from "./FormatBar";
 import { sameAnnotation } from "./history";
 import { LINE_HEIGHT, TEXT_PADDING_PT } from "./text-layout";
@@ -62,6 +63,23 @@ export function TextBoxView({
     },
     [store, box.id],
   );
+
+  // A box grows to fit its text when a restyle, another font, or a narrower box makes the text wrap onto more
+  // lines. The new height is saved but is not its own undo step, so undoing the change that caused it shrinks it back.
+  // A box the user made shorter by hand is left as it is.
+  useLayoutEffect(() => {
+    const element = field.current;
+    if (element === null || moving !== undefined) return;
+    const current = currentBox();
+    if (current === undefined) return;
+    const needed = Math.min((element.scrollHeight + 2) / height, 1 - current.y);
+    if (needed > current.height + 1.5 / height) {
+      const grown = { ...current, height: needed };
+      // A box with no text yet is not kept, so it only grows on screen until it has some.
+      if (current.text.trim() === "") store.getState().preview([{ type: "put", next: grown }]);
+      else store.getState().apply([{ type: "put", next: grown }]);
+    }
+  }, [store, box.text, box.width, style.font, style.fontSize, style.bold, style.italic, scale, height, moving]);
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
@@ -226,11 +244,12 @@ export function TextBoxView({
         onBlur={finishEditing}
         onKeyDown={handleKeyDown}
         className={cn(
-          "block size-full resize-none overflow-hidden bg-transparent font-serif outline-none",
+          "block size-full resize-none overflow-hidden bg-transparent outline-none",
           isEditing ? "pointer-events-auto" : "pointer-events-none",
         )}
         style={{
           padding: TEXT_PADDING_PT * scale,
+          fontFamily: TEXT_FONTS[style.font].css,
           fontSize: style.fontSize * scale,
           fontStyle: style.italic ? "italic" : "normal",
           fontWeight: style.bold ? 700 : 400,

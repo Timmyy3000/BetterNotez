@@ -22,12 +22,16 @@ import {
 
 /** The palette's Black, the ink an assistant's text and strokes get when none is given. */
 const DEFAULT_INK = "#241e19";
-const TEXT_BOX_ONLY: readonly string[] = ["x", "y", "width", "height", "text", "fontSize", "bold", "italic", "underline"];
+const TEXT_BOX_ONLY: readonly string[] = ["x", "y", "width", "height", "text", "fontSize", "bold", "italic", "underline", "font"];
 const INK_ONLY: readonly string[] = ["points", "size"];
 
 const fontSize = z
   .union([z.literal(11), z.literal(14), z.literal(18), z.literal(24)])
   .describe("Font size in points. The app's sizes are 11, 14, 18, and 24.");
+
+const font = z
+  .enum(["sans", "serif", "mono"])
+  .describe("Typeface: sans (Helvetica), serif (Times), or mono (Courier). The export draws the same font.");
 
 const annotationPatch = z
   .object({
@@ -42,17 +46,18 @@ const annotationPatch = z
     bold: z.boolean().optional().describe("Bold text."),
     italic: z.boolean().optional().describe("Italic text. false makes it upright."),
     underline: z.boolean().optional().describe("Underline the text."),
+    font: font.optional(),
     points: z.array(inkPoint).min(1).optional(),
     size: z.number().positive().optional(),
   })
   .describe(
-    "Fields to change. Text boxes take x, y, width, height, text, fontSize, bold, italic, underline. Ink takes points and size. Both take page and color.",
+    "Fields to change. Text boxes take x, y, width, height, text, fontSize, bold, italic, underline, font. Ink takes points and size. Both take page and color.",
   );
 
 export function registerAnnotationTools(tools: ToolRegistry, library: Library): void {
   tools.tool(
     "add_text_box",
-    "Add a text box to a PDF page. Coordinates are normalized 0 to 1 from the page's top-left corner. Text is upright unless italic is true. Bold and underline are off unless set. The annotation author is ai.",
+    "Add a text box to a PDF page. Coordinates are normalized 0 to 1 from the page's top-left corner. Text is upright unless italic is true. Bold and underline are off unless set. The font is sans unless set. The annotation author is ai.",
     {
       lectureId: lectureRef,
       page: pageRef,
@@ -65,6 +70,7 @@ export function registerAnnotationTools(tools: ToolRegistry, library: Library): 
       bold: z.boolean().optional().describe("Bold text. Off when omitted."),
       italic: z.boolean().default(false).describe("Italic text. Off when omitted."),
       underline: z.boolean().optional().describe("Underline the text. Off when omitted."),
+      font: font.default("sans"),
       color: hexColor.default(DEFAULT_INK),
     },
     ({ lectureId, ...box }) => library.addAnnotation(lectureId, { ...box, kind: "text", author: "ai" }),
@@ -129,7 +135,7 @@ export function registerAnnotationTools(tools: ToolRegistry, library: Library): 
 
   tools.tool(
     "update_annotation",
-    "Change a text box or ink stroke on a piece of material. Highlights and pictures cannot be changed here. Send only the fields that apply to that annotation's kind. A text box can change its size, bold, italic, underline, and color. The author cannot change.",
+    "Change a text box or ink stroke on a piece of material. Highlights and pictures cannot be changed here. Send only the fields that apply to that annotation's kind. A text box can change its size, bold, italic, underline, font, and color. The author cannot change.",
     {
       lectureId: lectureRef,
       annotationId: annotationRef,

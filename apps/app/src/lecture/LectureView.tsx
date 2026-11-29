@@ -1,6 +1,6 @@
 import { AnnotationId, DEFAULT_HIGHLIGHT_COLOR, newId, type ImageBox, type Lecture, type Subject } from "@betternotez/core";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { ArrowLeft, ArrowRight, ChevronLeft, FileDown, NotebookPen } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, FileDown, Focus, NotebookPen } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Link, useSearchParams } from "react-router";
@@ -60,6 +60,8 @@ export function LectureView({
   const imagePicker = useRef<HTMLInputElement>(null);
   const [size, setSize] = useState<number>(PEN_SIZES[1].value);
   const [selectedId, setSelectedId] = useState<string>();
+  /** Focus mode hides the tool bar and the page controls, so only the pages show. */
+  const [focusMode, setFocusMode] = useState(false);
   const [editing, setEditing] = useState<EditSession>();
   // Read by the edit callbacks, which may run before React has re-rendered with the new session.
   const editingRef = useRef<EditSession | undefined>(undefined);
@@ -173,6 +175,8 @@ export function LectureView({
     function handleKeyDown(event: KeyboardEvent) {
       if (isTypingTarget(event.target)) return;
       if (event.key === "Escape") {
+        // The first Escape clears a selection. With nothing selected, Escape leaves focus mode.
+        if (selectedId === undefined) setFocusMode(false);
         setSelectedId(undefined);
         setTool("select");
         window.getSelection()?.removeAllRanges();
@@ -283,6 +287,19 @@ export function LectureView({
               <SiblingLink direction="next" lecture={next} />
             </nav>
           )}
+          <Button
+            variant="secondary"
+            aria-pressed={focusMode}
+            title={focusMode ? "Show the tools again (Esc)" : "Hide the tools and read the pages"}
+            onClick={() => {
+              // The tool bar is hidden in focus mode, so a pen left on would draw with nothing showing it.
+              if (!focusMode) chooseTool("select");
+              setFocusMode(!focusMode);
+            }}
+          >
+            <Focus />
+            Focus
+          </Button>
           <Button variant="secondary" aria-pressed={notesOpen} onClick={() => setNotesOpen((open) => !open)}>
             <NotebookPen />
             Notes
@@ -306,30 +323,32 @@ export function LectureView({
               onOpenNote={openNote}
               onPageChange={setPage}
             />
-            <Toolbar
-              tool={tool}
-              onTool={chooseTool}
-              color={activeColor}
-              onColor={setActiveColor}
-              size={size}
-              onSize={setSize}
-              canUndo={canUndo}
-              canRedo={canRedo}
-              onUndo={() => {
-                endTyping();
-                store.getState().undo();
-              }}
-              onRedo={() => {
-                endTyping();
-                store.getState().redo();
-              }}
-              canDelete={selectedId !== undefined}
-              onDelete={() => {
-                endTyping();
-                deleteSelected();
-              }}
-              onAddImage={() => imagePicker.current?.click()}
-            />
+            {!focusMode && (
+              <Toolbar
+                tool={tool}
+                onTool={chooseTool}
+                color={activeColor}
+                onColor={setActiveColor}
+                size={size}
+                onSize={setSize}
+                canUndo={canUndo}
+                canRedo={canRedo}
+                onUndo={() => {
+                  endTyping();
+                  store.getState().undo();
+                }}
+                onRedo={() => {
+                  endTyping();
+                  store.getState().redo();
+                }}
+                canDelete={selectedId !== undefined}
+                onDelete={() => {
+                  endTyping();
+                  deleteSelected();
+                }}
+                onAddImage={() => imagePicker.current?.click()}
+              />
+            )}
             <input
               ref={imagePicker}
               type="file"
@@ -342,13 +361,15 @@ export function LectureView({
                 if (file !== undefined) void addImage(file);
               }}
             />
-            <ViewControls
-              page={page}
-              pageCount={lecture.pageCount}
-              zoom={zoom}
-              onPage={(next) => pages.current?.goToPage(next)}
-              onZoom={(next) => setZoom(Math.round(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next)) * 100) / 100)}
-            />
+            {!focusMode && (
+              <ViewControls
+                page={page}
+                pageCount={lecture.pageCount}
+                zoom={zoom}
+                onPage={(next) => pages.current?.goToPage(next)}
+                onZoom={(next) => setZoom(Math.round(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next)) * 100) / 100)}
+              />
+            )}
             {pendingText?.complete === false && (
               // Shown rather than stored: a highlight of the pages between is not whole until they are laid out again.
               <p

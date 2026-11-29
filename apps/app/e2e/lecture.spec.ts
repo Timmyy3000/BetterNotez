@@ -250,7 +250,10 @@ for (const theme of ["warm", "dark", "light"] as const) {
 
       const pageBox = await pageOne.boundingBox();
       if (pageBox === null) throw new Error("page 1 is not on screen");
-      await page.mouse.click(pageBox.x + pageBox.width * 0.2, pageBox.y + pageBox.height * (0.15 + index * 0.12));
+      // Two columns, far enough apart that a box that wraps to two lines stays clear of the next one, all in view.
+      const column = index % 2 === 0 ? 0.2 : 0.6;
+      const row = 0.15 + Math.floor(index / 2) * 0.2;
+      await page.mouse.click(pageBox.x + pageBox.width * column, pageBox.y + pageBox.height * row);
       await page.keyboard.type(word);
 
       const box = page.locator('[data-kind="text"]').nth(index);
@@ -869,8 +872,10 @@ test("Ctrl+B, Ctrl+I, and Ctrl+U style the text as it is typed, and Tab and Esca
   await expect(field).toHaveValue("Shortcut more");
   await expect(field).toHaveCSS("font-weight", "700");
 
-  // Tab leaves the text for the bar, where the first control is the S size.
+  // Tab leaves the text for the bar, where the first control is the Sans font and the S size follows the fonts.
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Sans font" })).toBeFocused();
+  for (let step = 0; step < 3; step += 1) await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Small text" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Small text" })).toHaveAttribute("aria-pressed", "true");
@@ -970,4 +975,66 @@ test("the format bar sits above a box in the page and moves below it near the to
   const lowerBar = await bar.boundingBox();
   if (lower === null || lowerBar === null) throw new Error("the lower box or its bar is not on screen");
   expect(lowerBar.y + lowerBar.height).toBeLessThanOrEqual(lower.y);
+});
+
+test("the font picked for a text box shows on screen, survives a reload, and is the font in the export", async ({ page }) => {
+  await createSubject(page, "Fonts");
+  await importLecture(page, "Faces.pdf", ["Faces"]);
+  await openLecture(page, "Faces");
+
+  await typeBoxOnPageOne(page, { x: 0.2, y: 0.3 }, "Typed in mono, a longer line");
+  const field = page.getByRole("textbox", { name: "Text box" });
+  await expect(page.getByRole("button", { name: "Sans font" })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => computedStyle(field, "font-family")).toMatch(/^Helvetica/);
+
+  const box = page.locator('[data-page-number="1"] [data-kind="text"]');
+  const sansHeight = (await box.boundingBox())?.height ?? 0;
+  await page.getByRole("button", { name: "Mono font" }).click();
+  await expect.poll(() => computedStyle(field, "font-family")).toMatch(/^"Courier New"/);
+  // Mono is wider, so the text wraps onto another line and the box grows to show all of it.
+  await expect.poll(async () => (await box.boundingBox())?.height ?? 0).toBeGreaterThan(sansHeight + 5);
+  await expect.poll(() => field.evaluate((element) => element.scrollHeight <= element.clientHeight + 1)).toBe(true);
+  await expect(page.getByRole("button", { name: "Mono font" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Sans font" })).toHaveAttribute("aria-pressed", "false");
+
+  const monoHeight = (await box.boundingBox())?.height ?? 0;
+
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Text box" })).toHaveValue("Typed in mono, a longer line");
+  await expect.poll(async () => Math.round((await box.boundingBox())?.height ?? 0)).toBe(Math.round(monoHeight));
+  await expect.poll(() => computedStyle(page.getByRole("textbox", { name: "Text box" }), "font-family")).toMatch(/^"Courier New"/);
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Export PDF" }).click(),
+  ]);
+  const exported = await pdfjs.getDocument({ data: new Uint8Array(readFileSync(await download.path())) }).promise;
+  const first = await exported.getPage(1);
+  const text = await first.getTextContent();
+  const item = text.items.find((entry) => "str" in entry && entry.str.includes("Typed"));
+  if (item === undefined || !("fontName" in item)) throw new Error("the text box is not in the export");
+  expect(text.styles[item.fontName]?.fontFamily).toBe("monospace");
+});
+
+test("focus mode hides the tool bar and the page controls, and Escape brings them back", async ({ page }) => {
+  await createSubject(page, "Focus");
+  await importLecture(page, "Reading.pdf", ["Reading", "More reading"]);
+  await openLecture(page, "Reading");
+  const tools = page.getByRole("button", { name: "Text box", exact: true });
+  const pager = page.getByText("Page 1 of 2");
+  await expect(tools).toBeVisible();
+  await expect(pager).toBeVisible();
+
+  await page.getByRole("button", { name: "Focus" }).click();
+  await expect(page.getByRole("button", { name: "Focus" })).toHaveAttribute("aria-pressed", "true");
+  await expect(tools).toHaveCount(0);
+  await expect(pager).toHaveCount(0);
+  await expect(page.locator('[data-page-number="1"] canvas')).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Focus" })).toHaveAttribute("aria-pressed", "false");
+  await expect(tools).toBeVisible();
+  await expect(pager).toBeVisible();
 });

@@ -13,7 +13,7 @@ export interface EditSession {
 }
 
 /** The style fields a text box can change. Its text, position, and author are not in it. */
-export type TextStylePatch = Partial<Pick<TextBox, "fontSize" | "bold" | "italic" | "underline" | "color">>;
+export type TextStylePatch = Partial<Pick<TextBox, "fontSize" | "bold" | "italic" | "underline" | "font" | "color">>;
 
 export interface EditorValue {
   readonly store: AnnotationStore;

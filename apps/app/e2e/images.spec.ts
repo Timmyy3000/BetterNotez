@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 import { INK_COLORS } from "../src/lecture/inks";
 
 async function makePdf(pageTexts: readonly string[]): Promise<Buffer> {
@@ -156,4 +156,48 @@ test("a pasted picture lands on the page in view", async ({ page }) => {
   }, base64);
 
   await expect(page.locator('[data-page-number="1"] [data-kind="image"]')).toHaveCount(1);
+});
+
+test("a phone photo saved sideways is placed and exported upright", async ({ page }) => {
+  await openNewLecture(page, "Photos", "Sideways");
+  // A 200 by 100 JPEG whose EXIF says to turn it a quarter turn clockwise, as a phone held upright saves it.
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 200;
+    canvas.height = 100;
+    const context = canvas.getContext("2d");
+    if (context === null) throw new Error("no 2d context");
+    context.fillStyle = "#2f5a3a";
+    context.fillRect(0, 0, 200, 100);
+    return canvas.toDataURL("image/jpeg").split(",")[1] ?? "";
+  });
+  const jpeg = Buffer.from(base64, "base64");
+  const tiff = Buffer.from([0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 0x01, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0]);
+  const exif = Buffer.concat([Buffer.from("Exif\0\0", "binary"), tiff]);
+  const segment = Buffer.concat([Buffer.from([0xff, 0xe1, (exif.length + 2) >> 8, (exif.length + 2) & 255]), exif]);
+  const photo = Buffer.concat([jpeg.subarray(0, 2), segment, jpeg.subarray(2)]);
+
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByRole("button", { name: "Add image" }).click(),
+  ]);
+  await chooser.setFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: photo });
+
+  const picture = page.locator('[data-page-number="1"] [data-kind="image"]');
+  await expect(picture).toHaveCount(1);
+  await expect.poll(() => picture.locator("img").evaluate((image: HTMLImageElement) => image.naturalHeight)).toBe(200);
+  const placed = await picture.boundingBox();
+  expect((placed?.width ?? 0) / (placed?.height ?? 1)).toBeCloseTo(0.5, 1);
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Export PDF" }).click(),
+  ]);
+  const exported = await PDFDocument.load(readFileSync(await download.path()));
+  const sizes = exported.context
+    .enumerateIndirectObjects()
+    .map(([, object]) => ("dict" in object ? (object.dict as { get: (key: unknown) => unknown }) : undefined))
+    .filter((dict) => dict !== undefined && String(dict.get(PDFName.of("Subtype"))) === "/Image")
+    .map((dict) => [Number(String(dict?.get(PDFName.of("Width")))), Number(String(dict?.get(PDFName.of("Height"))))]);
+  expect(sizes).toEqual([[100, 200]]);
 });

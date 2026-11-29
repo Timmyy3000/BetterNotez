@@ -33,10 +33,11 @@ After that it opens normally, and updates install from inside the app.
 - **Subjects and lectures.** Make a subject for each class and import lecture PDFs into it. Add a date to a lecture if you want to sort by it. Lectures without a date work too.
 - **Folders and reading status.** Mark each lecture Reading or Done, and filter a subject to see one or the other. Put lectures into folders inside a subject by dragging them by their grip, or with the Folder field in the Edit dialog. Folders hold one level, and deleting a folder moves its lectures out of it without deleting their PDFs.
 - **Annotate pages.** Add text boxes and type into them, or draw freehand ink for diagrams with a mouse, touch, or stylus. Select text to highlight it in a colour, then click a highlight to change or remove it. Undo and redo cover your edits during a session.
-- **Format text boxes.** Select a text box to get a small bar for its size, bold, italic, underline, and color. The bar sits above the box, or below it where the toolbar is in the way. Ctrl+B, Ctrl+I, and Ctrl+U work while you type.
+- **Format text boxes.** Select a text box to get a small bar for its font, size, bold, italic, underline, and color. The fonts are Sans, Serif, and Mono, and the export uses the same one. The bar sits above the box, or below it where the toolbar is in the way. Ctrl+B, Ctrl+I, and Ctrl+U work while you type.
 - **Notes for each page.** Every page of a material has its own note, saved as you type. The notes panel shows the note for the page you are reading, and a small mark beside the page shows which pages have notes. Notes can use Markdown, and each note is stored as plain Markdown text.
 - **Search.** Find text in subject names, material titles, page notes, text boxes, and the PDF text itself. A note found by search opens its page.
-- **Export.** Save a lecture as a PDF with your annotations drawn on its pages. Any PDF viewer can open it.
+- **Focus mode.** Hide the tool bar and the page controls to read the pages alone. Press Focus again, or Escape, to bring them back.
+- **Export.** Save a lecture as a PDF with your annotations and pictures drawn on its pages. Any PDF viewer can open it.
 - **Weekly planner.** Drag or click on the week to place a subject card in a time slot.
 - **Task board.** Move tasks through To do, Doing, and Done. A task can link to a subject, a lecture, and a due date.
 - **Open data.** Everything is stored as plain files you can read without the app. See [your library folder](#your-library-folder).
