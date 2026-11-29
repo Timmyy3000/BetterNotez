@@ -1,8 +1,9 @@
-import type { TextBoxStyle } from "@betternotez/core";
+import type { TextBoxStyle, TextFont } from "@betternotez/core";
 import { Bold, Italic, Underline } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { useEditor, type TextStylePatch } from "./editor";
+import { TEXT_FONTS } from "./fonts";
 import { placeBar, type Frame } from "./format-placement";
 import { INK_COLORS } from "./inks";
 import { Divider } from "./Toolbar";
@@ -92,6 +93,21 @@ export function FormatBar({
         onEscape();
       }}
     >
+      {(Object.keys(TEXT_FONTS) as TextFont[]).map((font) => (
+        <FormatButton
+          key={font}
+          label={`${TEXT_FONTS[font].label} font`}
+          pressed={style.font === font}
+          onClick={() => onChange({ font })}
+          className="text-[14px] leading-none"
+          fontFamily={TEXT_FONTS[font].css}
+        >
+          Aa
+        </FormatButton>
+      ))}
+
+      <Divider />
+
       {FONT_SIZES.map((size) => (
         <FormatButton
           key={size.value}
@@ -157,6 +173,7 @@ function FormatButton({
   pressed,
   onClick,
   className,
+  fontFamily,
   children,
 }: {
   readonly label: string;
@@ -164,6 +181,7 @@ function FormatButton({
   readonly pressed: boolean;
   readonly onClick: () => void;
   readonly className?: string;
+  readonly fontFamily?: string;
   readonly children: ReactNode;
 }) {
   return (
@@ -173,6 +191,7 @@ function FormatButton({
       aria-pressed={pressed}
       title={title ?? label}
       onClick={onClick}
+      style={{ fontFamily }}
       className={cn(
         "relative grid h-7 min-w-7 shrink-0 place-items-center rounded-md px-1 text-muted-foreground transition-[transform,background-color,color] duration-150 ease-out before:absolute before:-inset-1 before:content-[''] hover:bg-foreground/5 hover:text-foreground active:scale-[0.96] [&_svg]:size-4",
         pressed && "bg-foreground text-background hover:bg-foreground hover:text-background",

@@ -1,17 +1,18 @@
 import { textBoxStyle, type Annotation, type Highlight, type ImageBox, type Ink, type TextBox } from "@betternotez/core";
-import { BlendMode, degrees, PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
+import { BlendMode, degrees, PDFDocument, rgb, type PDFFont, type PDFPage, type RGB, type StandardFonts } from "pdf-lib";
+import { pdfFontOf } from "./fonts";
 import { displaySize, displayToUser, normalizeRotation, type PageGeometry } from "./geometry";
 import { HIGHLIGHT_OPACITY } from "./highlight";
 import { outlinePath, strokeOutline } from "./ink";
 import { BASELINE_RATIO, LINE_HEIGHT, TEXT_PADDING_PT } from "./text-layout";
 
-/** Helvetica's underline sits 0.1 em under the baseline and is 0.05 em thick, in every Helvetica variant. */
+/** The underline sits 0.1 em under the baseline and is 0.05 em thick, close to where each standard font puts its own. */
 const UNDERLINE_OFFSET_EM = 0.1;
 const UNDERLINE_THICKNESS_EM = 0.05;
 
 /**
  * Returns a copy of the PDF with the annotations drawn onto their pages. Text boxes become
- * Helvetica text, ink becomes filled paths, and pictures are embedded, so any PDF viewer shows them.
+ * text in their standard PDF font, ink becomes filled paths, and pictures are embedded, so any PDF viewer shows them.
  * The source bytes are not changed. `loadImage` reads a stored picture by its file name.
  */
 export async function exportAnnotatedPdf(
@@ -89,7 +90,7 @@ async function drawTextBox(
   box: TextBox,
 ): Promise<void> {
   const style = textBoxStyle(box);
-  const font = await embedVariant(document, fonts, style.bold, style.italic);
+  const font = await embedFont(document, fonts, pdfFontOf(style.font, style.bold, style.italic));
   const display = displaySize(geometry);
   const left = box.x * display.width;
   const top = box.y * display.height;
@@ -119,23 +120,7 @@ async function drawTextBox(
   });
 }
 
-/**
- * Helvetica, the face the export has always drawn, in the box's weight and slant. The screen's serif face
- * has no standard PDF equivalent without embedding a font file, so the export does not match it.
- */
-async function embedVariant(
-  document: PDFDocument,
-  fonts: Map<StandardFonts, PDFFont>,
-  bold: boolean,
-  italic: boolean,
-): Promise<PDFFont> {
-  const name = bold
-    ? italic
-      ? StandardFonts.HelveticaBoldOblique
-      : StandardFonts.HelveticaBold
-    : italic
-      ? StandardFonts.HelveticaOblique
-      : StandardFonts.Helvetica;
+async function embedFont(document: PDFDocument, fonts: Map<StandardFonts, PDFFont>, name: StandardFonts): Promise<PDFFont> {
   const cached = fonts.get(name);
   if (cached !== undefined) return cached;
   const font = await document.embedFont(name);
@@ -208,7 +193,7 @@ function wrapLines(font: PDFFont, text: string, size: number, maxWidth: number):
   return lines;
 }
 
-/** Helvetica has no glyph for most characters outside Latin. Those become "?" rather than failing the export. */
+/** The standard fonts have no glyph for most characters outside Latin. Those become "?" rather than failing the export. */
 function printable(font: PDFFont, text: string): string {
   return Array.from(text.replace(/\r\n?/g, "\n").replace(/\t/g, "    "), (character) => {
     if (character === "\n") return character;

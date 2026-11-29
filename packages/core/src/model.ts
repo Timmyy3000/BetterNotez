@@ -58,27 +58,37 @@ export const TextBox = z.object({
   bold: z.boolean().optional(),
   italic: z.boolean().optional(),
   underline: z.boolean().optional(),
+  font: z.enum(["sans", "serif", "mono"]).optional(),
 });
 export type TextBox = z.infer<typeof TextBox>;
 
-/** How a text box is drawn when its style fields are left out. Italic is the look of boxes saved before the flag existed. New boxes set it. */
-export const TEXT_BOX_DEFAULTS = { fontSize: 14, bold: false, italic: true, underline: false } as const;
+export type TextFont = NonNullable<TextBox["font"]>;
+
+/**
+ * How a text box is drawn when its style fields are left out. Italic serif is the look of boxes saved before
+ * the flags existed. New boxes set both.
+ */
+export const TEXT_BOX_DEFAULTS = { fontSize: 14, bold: false, italic: true, underline: false, font: "serif" } as const;
 
 export interface TextBoxStyle {
   readonly fontSize: number;
   readonly bold: boolean;
   readonly italic: boolean;
   readonly underline: boolean;
+  readonly font: TextFont;
   readonly color: string;
 }
 
 /** The style a text box is drawn with, with the defaults filled in for each field it leaves out. */
-export function textBoxStyle(box: Pick<TextBox, "fontSize" | "bold" | "italic" | "underline" | "color">): TextBoxStyle {
+export function textBoxStyle(
+  box: Pick<TextBox, "fontSize" | "bold" | "italic" | "underline" | "font" | "color">,
+): TextBoxStyle {
   return {
     fontSize: box.fontSize ?? TEXT_BOX_DEFAULTS.fontSize,
     bold: box.bold ?? TEXT_BOX_DEFAULTS.bold,
     italic: box.italic ?? TEXT_BOX_DEFAULTS.italic,
     underline: box.underline ?? TEXT_BOX_DEFAULTS.underline,
+    font: box.font ?? TEXT_BOX_DEFAULTS.font,
     color: box.color,
   };
 }

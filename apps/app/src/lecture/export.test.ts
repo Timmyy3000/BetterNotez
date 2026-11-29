@@ -35,6 +35,7 @@ function textBox(overrides: Partial<TextBox>): TextBox {
     height: 0.2,
     text: "Hello lecture",
     fontSize: 14,
+    font: "sans",
     color: "#dc2626",
     ...overrides,
   };
@@ -271,7 +272,7 @@ describe("exportAnnotatedPdf", () => {
     expect(filledBox(await (await pdf.getPage(1)).getOperatorList())).toEqual([60, 40, 30, 120]);
   });
 
-  it("writes characters Helvetica cannot draw as question marks instead of failing", async () => {
+  it("writes characters the font cannot draw as question marks instead of failing", async () => {
     const exported = await exportAnnotatedPdf(await makePdf(1), [textBox({ page: 1, text: "x → y" })], noPictures);
     const pdf = await openPdf(exported);
     const text = (await (await pdf.getPage(1)).getTextContent()).items.map((item) => ("str" in item ? item.str : "")).join("");
@@ -335,11 +336,24 @@ describe("exportAnnotatedPdf", () => {
       expect(fonts).not.toContain("Helvetica-BoldOblique");
     });
 
-    it("exports a box with no italic setting in italic, the face it has always been drawn in on screen", async () => {
-      const { italic: _italic, ...withoutItalic } = textBox({});
-      const exported = await exportAnnotatedPdf(await makePdf(3), [withoutItalic as Annotation], noPictures);
+    it("draws each font in the face the box picked, so the export matches the screen", async () => {
+      const cases = [
+        [{ font: "serif", bold: false, italic: false }, "Times-Roman"],
+        [{ font: "serif", bold: true, italic: true }, "Times-BoldItalic"],
+        [{ font: "mono", bold: false, italic: false }, "Courier"],
+        [{ font: "mono", bold: true, italic: false }, "Courier-Bold"],
+      ] as const;
+      for (const [style, face] of cases) {
+        const exported = await exportAnnotatedPdf(await makePdf(3), [textBox(style)], noPictures);
+        expect(await baseFontsOn(exported, 2)).toContain(face);
+      }
+    });
 
-      expect(await baseFontsOn(exported, 2)).toContain("Helvetica-Oblique");
+    it("exports a box saved before fonts and italic existed in italic serif, the look it has on screen", async () => {
+      const { italic: _italic, font: _font, ...legacy } = textBox({});
+      const exported = await exportAnnotatedPdf(await makePdf(3), [legacy as Annotation], noPictures);
+
+      expect(await baseFontsOn(exported, 2)).toContain("Times-Italic");
     });
 
     it("draws the text in the box's colour", async () => {

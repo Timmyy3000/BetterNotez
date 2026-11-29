@@ -144,6 +144,7 @@ describe("Lecture 1 in Digital Systems", () => {
         id: expect.any(String),
         kind: "text",
         italic: false,
+        font: "sans",
         page: 2,
         author: "ai",
         x: 0.1,
@@ -723,6 +724,7 @@ describe("formatting a text box", () => {
       bold: true,
       italic: false,
       underline: true,
+      font: "mono",
       color: "#a3321f",
     });
     const plain = await callJson<Record<string, unknown>>("add_text_box", {
@@ -733,9 +735,9 @@ describe("formatting a text box", () => {
       text: "Plain",
     });
 
-    expect(styled).toMatchObject({ fontSize: 24, bold: true, italic: false, underline: true, color: "#a3321f" });
+    expect(styled).toMatchObject({ fontSize: 24, bold: true, italic: false, underline: true, font: "mono", color: "#a3321f" });
     expect(plain).not.toHaveProperty("bold");
-    expect(plain).toMatchObject({ italic: false });
+    expect(plain).toMatchObject({ italic: false, font: "sans" });
     expect(plain).not.toHaveProperty("underline");
     expect(await storedAnnotations(lecture.id)).toEqual([styled, plain]);
   });
@@ -747,7 +749,7 @@ describe("formatting a text box", () => {
     const updated = await callJson<Record<string, unknown>>("update_annotation", {
       lectureId: lecture.id,
       annotationId: box.id,
-      patch: { fontSize: 18, bold: true, italic: false, underline: true, color: "#2f5a3a" },
+      patch: { fontSize: 18, bold: true, italic: false, underline: true, font: "serif", color: "#2f5a3a" },
     });
 
     expect(updated).toMatchObject({
@@ -759,6 +761,7 @@ describe("formatting a text box", () => {
       bold: true,
       italic: false,
       underline: true,
+      font: "serif",
       color: "#2f5a3a",
     });
   });
@@ -846,7 +849,7 @@ describe("formatting a text box", () => {
 
     expect(addTextBox?.description).toContain("Text is upright unless italic is true.");
     expect(Object.keys(addTextBox?.inputSchema.properties ?? {})).toEqual(
-      expect.arrayContaining(["fontSize", "bold", "italic", "underline", "color"]),
+      expect.arrayContaining(["fontSize", "bold", "italic", "underline", "font", "color"]),
     );
   });
 });

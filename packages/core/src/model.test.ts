@@ -26,6 +26,7 @@ describe("text box annotations", () => {
     expect(parsed).not.toHaveProperty("bold");
     expect(parsed).not.toHaveProperty("italic");
     expect(parsed).not.toHaveProperty("underline");
+    expect(parsed).not.toHaveProperty("font");
   });
 
   it("reads a text box that leaves out its size, so the size comes from the defaults", () => {
@@ -37,10 +38,10 @@ describe("text box annotations", () => {
     expect(textBoxStyle(parsed).fontSize).toBe(TEXT_BOX_DEFAULTS.fontSize);
   });
 
-  it("keeps bold, italic, and underline when they are set", () => {
-    const box = Annotation.parse({ ...legacyBox, bold: true, italic: false, underline: true });
+  it("keeps bold, italic, underline, and the font when they are set", () => {
+    const box = Annotation.parse({ ...legacyBox, bold: true, italic: false, underline: true, font: "mono" });
 
-    expect(box).toMatchObject({ bold: true, italic: false, underline: true });
+    expect(box).toMatchObject({ bold: true, italic: false, underline: true, font: "mono" });
   });
 
   it.each([
@@ -48,6 +49,7 @@ describe("text box annotations", () => {
     ["a negative size", { fontSize: -4 }],
     ["a bold flag that is not a boolean", { bold: "yes" }],
     ["an italic flag that is a number", { italic: 1 }],
+    ["a font the app does not draw", { font: "comic" }],
     ["an underline flag that is null", { underline: null }],
     ["a colour that is not a hex value", { color: "red" }],
   ])("refuses %s", (_, change) => {
@@ -87,16 +89,18 @@ describe("textBoxStyle", () => {
       bold: false,
       italic: true,
       underline: false,
+      font: "serif",
       color: "#000000",
     });
   });
 
   it("uses each field the box sets and the default for each one it leaves out", () => {
-    expect(textBoxStyle({ fontSize: 24, bold: true, italic: false, color: "#a3321f" })).toEqual({
+    expect(textBoxStyle({ fontSize: 24, bold: true, italic: false, font: "mono", color: "#a3321f" })).toEqual({
       fontSize: 24,
       bold: true,
       italic: false,
       underline: false,
+      font: "mono",
       color: "#a3321f",
     });
   });

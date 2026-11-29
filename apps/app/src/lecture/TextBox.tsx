@@ -2,6 +2,7 @@ import { textBoxStyle, type TextBox as TextBoxModel } from "@betternotez/core";
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { cn } from "../lib/cn";
 import { useEditor, type TextStylePatch } from "./editor";
+import { TEXT_FONTS } from "./fonts";
 import { FormatBar } from "./FormatBar";
 import { sameAnnotation } from "./history";
 import { LINE_HEIGHT, TEXT_PADDING_PT } from "./text-layout";
@@ -226,11 +227,12 @@ export function TextBoxView({
         onBlur={finishEditing}
         onKeyDown={handleKeyDown}
         className={cn(
-          "block size-full resize-none overflow-hidden bg-transparent font-serif outline-none",
+          "block size-full resize-none overflow-hidden bg-transparent outline-none",
           isEditing ? "pointer-events-auto" : "pointer-events-none",
         )}
         style={{
           padding: TEXT_PADDING_PT * scale,
+          fontFamily: TEXT_FONTS[style.font].css,
           fontSize: style.fontSize * scale,
           fontStyle: style.italic ? "italic" : "normal",
           fontWeight: style.bold ? 700 : 400,
